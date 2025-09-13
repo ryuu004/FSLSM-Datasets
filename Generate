@@ -1,102 +1,103 @@
 import pandas as pd
 import numpy as np
-import itertools
-from imblearn.over_sampling import SMOTE
-from sklearn.preprocessing import LabelEncoder
+import random
 
-# number of base synthetic students per combination
-n_samples_per_combo = 30  
-
+n_students = 1000
 data = []
 
-# All 16 FSLSM combinations
-dimensions = {
-    "ActiveReflective": ["Active", "Reflective"],
-    "SensingIntuitive": ["Sensing", "Intuitive"],
-    "VisualVerbal": ["Visual", "Verbal"],
-    "SequentialGlobal": ["Sequential", "Global"],
-}
+for _ in range(n_students):
+    # Engagement
+    logins_per_week = np.random.randint(1, 25)
+    avg_session_duration = np.random.uniform(5, 150)
+    active_days_ratio = np.random.uniform(0.2, 1.0)
 
-combinations = list(itertools.product(
-    dimensions["ActiveReflective"],
-    dimensions["SensingIntuitive"],
-    dimensions["VisualVerbal"],
-    dimensions["SequentialGlobal"]
-))
+    # Content preference
+    avg_click_text = np.random.randint(1, 60)
+    avg_click_video = np.random.randint(1, 60)
+    avg_click_ppt = np.random.randint(1, 60)
 
-# Generate synthetic data for each combination
-for combo in combinations:
-    ar, si, vv, sg = combo
-    for _ in range(n_samples_per_combo):
-        # Engagement
-        logins_per_week = np.random.randint(1, 20)
-        avg_session_duration = np.random.uniform(10, 120)  # minutes
-        active_days_ratio = np.random.uniform(0.3, 1.0)
+    avg_time_text = np.random.uniform(1, 20)
+    avg_time_video = np.random.uniform(2, 40)
+    avg_time_ppt = np.random.uniform(2, 25)
+    total_time = avg_time_text + avg_time_video + avg_time_ppt
+    text_time_ratio = avg_time_text / total_time
+    video_time_ratio = avg_time_video / total_time
+    ppt_time_ratio = avg_time_ppt / total_time
 
-        # Content Preference
-        avg_click_text = np.random.randint(1, 50)
-        avg_click_video = np.random.randint(1, 50)
-        avg_click_ppt = np.random.randint(1, 50)
+    # Assessments
+    avg_quiz_score = np.random.uniform(40, 100)
+    submission_rate = np.random.uniform(0.3, 1.0)
+    avg_assignment_score = np.random.uniform(40, 100)
+    assignment_on_time_ratio = np.random.uniform(0.3, 1.0)
 
-        avg_time_text = np.random.uniform(1, 15)
-        avg_time_video = np.random.uniform(2, 30)
-        avg_time_ppt = np.random.uniform(2, 20)
+    # Skipping
+    skip_text_ratio = np.random.uniform(0, 0.6)
+    skip_video_ratio = np.random.uniform(0, 0.6)
+    skip_ppt_ratio = np.random.uniform(0, 0.6)
+    sequential_skip_ratio = np.random.uniform(0, 1)
+    random_skip_ratio = 1 - sequential_skip_ratio
+    revisit_after_skip_ratio = np.random.uniform(0, 1)
 
-        total_time = avg_time_text + avg_time_video + avg_time_ppt
-        text_time_ratio = avg_time_text / total_time
-        video_time_ratio = avg_time_video / total_time
-        ppt_time_ratio = avg_time_ppt / total_time
+    # Collaboration
+    comments_posted_per_week = np.random.randint(0, 15)
+    comments_read_per_week = np.random.randint(0, 40)
+    avg_comment_length = np.random.uniform(10, 120)
+    reply_ratio = np.random.uniform(0, 1)
 
-        # Assessments
-        avg_quiz_score = np.random.uniform(50, 100)
-        submission_rate = np.random.uniform(0.5, 1.0)
-        avg_assignment_score = np.random.uniform(50, 100)
-        assignment_on_time_ratio = np.random.uniform(0.5, 1.0)
+    # Notes
+    avg_note_length = np.random.uniform(10, 300)
+    note_time_ratio_during = np.random.uniform(0, 1)
+    note_time_ratio_after = 1 - note_time_ratio_during
 
-        # Skipping
-        skip_text_ratio = np.random.uniform(0, 0.5)
-        skip_video_ratio = np.random.uniform(0, 0.5)
-        skip_ppt_ratio = np.random.uniform(0, 0.5)
+    # Rule-based Learning Style Assignment
+    # Active vs Reflective
+    if (logins_per_week >= 12) or (comments_posted_per_week >= 5):
+        ar = "Active"
+    elif (avg_session_duration >= 90) or (avg_note_length >= 180):
+        ar = "Reflective"
+    else:
+        ar = np.random.choice(["Active", "Reflective"])
 
-        sequential_skip_ratio = np.random.uniform(0, 1)
-        random_skip_ratio = 1 - sequential_skip_ratio
-        revisit_after_skip_ratio = np.random.uniform(0, 1)
+    # Sensing vs Intuitive
+    if (ppt_time_ratio >= 0.4) or (submission_rate >= 0.75):
+        si = "Sensing"
+    elif (text_time_ratio >= 0.45) or (avg_assignment_score >= 85 and submission_rate < 0.6):
+        si = "Intuitive"
+    else:
+        si = np.random.choice(["Sensing", "Intuitive"])
 
-        # Collaboration
-        comments_posted_per_week = np.random.randint(0, 10)
-        comments_read_per_week = np.random.randint(0, 30)
-        avg_comment_length = np.random.uniform(10, 100)
-        reply_ratio = np.random.uniform(0, 1)
+    # Visual vs Verbal
+    if (video_time_ratio + ppt_time_ratio >= 0.55) or (avg_click_video >= 30):
+        vv = "Visual"
+    elif (text_time_ratio >= 0.5) or (comments_read_per_week >= 25):
+        vv = "Verbal"
+    else:
+        vv = np.random.choice(["Visual", "Verbal"])
 
-        # Learning Style Signals
-        concrete_time_ratio = ppt_time_ratio
-        abstract_time_ratio = text_time_ratio
-        skip_ratio_concrete = skip_ppt_ratio
-        skip_ratio_abstract = skip_text_ratio
+    # Sequential vs Global
+    if (sequential_skip_ratio >= 0.65) or (8 <= logins_per_week <= 15):
+        sg = "Sequential"
+    elif (random_skip_ratio >= 0.55) or (revisit_after_skip_ratio >= 0.6):
+        sg = "Global"
+    else:
+        sg = np.random.choice(["Sequential", "Global"])
 
-        # Notes
-        avg_note_length = np.random.uniform(10, 200)
-        note_time_ratio_during = np.random.uniform(0, 1)
-        note_time_ratio_after = 1 - note_time_ratio_during
+    combined_label = f"{ar}-{si}-{vv}-{sg}"
 
-        # Combine label
-        combined_label = f"{ar}-{si}-{vv}-{sg}"
+    data.append([
+        logins_per_week, avg_session_duration, active_days_ratio,
+        avg_click_text, avg_click_video, avg_click_ppt,
+        avg_time_text, avg_time_video, avg_time_ppt,
+        text_time_ratio, video_time_ratio, ppt_time_ratio,
+        avg_quiz_score, submission_rate, avg_assignment_score, assignment_on_time_ratio,
+        skip_text_ratio, skip_video_ratio, skip_ppt_ratio,
+        sequential_skip_ratio, random_skip_ratio, revisit_after_skip_ratio,
+        comments_posted_per_week, comments_read_per_week, avg_comment_length, reply_ratio,
+        ppt_time_ratio, text_time_ratio, skip_ppt_ratio, skip_text_ratio,
+        avg_note_length, note_time_ratio_during, note_time_ratio_after,
+        ar, si, vv, sg, combined_label
+    ])
 
-        data.append([
-            logins_per_week, avg_session_duration, active_days_ratio,
-            avg_click_text, avg_click_video, avg_click_ppt,
-            avg_time_text, avg_time_video, avg_time_ppt,
-            text_time_ratio, video_time_ratio, ppt_time_ratio,
-            avg_quiz_score, submission_rate, avg_assignment_score, assignment_on_time_ratio,
-            skip_text_ratio, skip_video_ratio, skip_ppt_ratio,
-            sequential_skip_ratio, random_skip_ratio, revisit_after_skip_ratio,
-            comments_posted_per_week, comments_read_per_week, avg_comment_length, reply_ratio,
-            concrete_time_ratio, abstract_time_ratio, skip_ratio_concrete, skip_ratio_abstract,
-            avg_note_length, note_time_ratio_during, note_time_ratio_after,
-            ar, si, vv, sg, combined_label
-        ])
-
-# Column names
 columns = [
     "logins_per_week", "avg_session_duration", "active_days_ratio",
     "avg_click_text", "avg_click_video", "avg_click_ppt",
@@ -111,39 +112,9 @@ columns = [
     "ActiveReflective", "SensingIntuitive", "VisualVerbal", "SequentialGlobal", "CombinedLabel"
 ]
 
-df = pd.DataFrame(data, columns=columns)
-
-# ====== Apply SMOTE to balance all 16 classes ======
-X = df.drop(columns=["CombinedLabel"])
-y = df["CombinedLabel"]
-
-# Encode categorical columns temporarily
-categorical_cols = ["ActiveReflective", "SensingIntuitive", "VisualVerbal", "SequentialGlobal"]
-X_encoded = X.copy()
-
-encoders = {}
-for col in categorical_cols:
-    le = LabelEncoder()
-    X_encoded[col] = le.fit_transform(X_encoded[col])
-    encoders[col] = le
-
-# Apply SMOTE
-smote = SMOTE(sampling_strategy="auto", random_state=42, k_neighbors=3)
-X_res, y_res = smote.fit_resample(X_encoded, y)
-
-# Convert back to DataFrame
-df_resampled = pd.DataFrame(X_res, columns=X_encoded.columns)
-df_resampled["CombinedLabel"] = y_res
-
-# Decode categorical columns back to strings
-for col in categorical_cols:
-    df_resampled[col] = encoders[col].inverse_transform(df_resampled[col].astype(int))
-
-# Reorder columns like original
-df_resampled = df_resampled[columns]
+df_real = pd.DataFrame(data, columns=columns)
 
 # Save to CSV
-df_resampled.to_csv("synthetic_lms_balanced.csv", index=False)
-
-print("✅ Synthetic LMS dataset with all 16 combinations (balanced) saved as synthetic_lms_balanced.csv")
-print(df_resampled["CombinedLabel"].value_counts())
+df_real.to_csv("synthetic_lms_real.csv", index=False)
+print("✅ Realistic base LMS dataset saved as synthetic_lms_real.csv")
+print(df_real["CombinedLabel"].value_counts())
